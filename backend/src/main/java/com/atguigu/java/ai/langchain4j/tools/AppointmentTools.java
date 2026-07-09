@@ -7,6 +7,7 @@ import dev.langchain4j.agent.tool.Tool;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.dao.DuplicateKeyException;
+import java.time.LocalDate;
 
 @Component
     public class AppointmentTools {
@@ -14,8 +15,23 @@ import org.springframework.dao.DuplicateKeyException;
         private AppointmentService appointmentService;
         @Autowired
         private DoctorScheduleService doctorScheduleService;
-        @Tool(name="bookAppointment", value = "Given the appointment details, first call queryDepartment to check availability and tell the user whether the slot is available, then ask the user to confirm all the booking details before actually booking. If the user did not specify a doctor, pick one from the embedding store.")
+        @Tool(name="bookAppointment", value = "Book an appointment. Confirm all details with the user before calling this tool. If the user did not specify a doctor, pick one from the embedding store.")
         public String bookAppointment(Appointment appointment){
+            try {
+                if (LocalDate.parse(appointment.getDate()).isBefore(LocalDate.now())) {
+                    return "Cannot book an appointment in the past. Please choose a future date.";
+                }
+            } catch (Exception e) {
+                return "Invalid date format. Please provide the date as YYYY-MM-DD (e.g. 2025-08-01).";
+            }
+            boolean available = doctorScheduleService.hasAvailability(
+                    appointment.getDepartment(), appointment.getDate(),
+                    appointment.getTime(), appointment.getDoctorName());
+            if (!available) {
+                return "No slots available for " + appointment.getDepartment()
+                        + " on " + appointment.getDate() + " (" + appointment.getTime() + ")."
+                        + " Please try a different date, time slot, or doctor.";
+            }
             try {
                 return appointmentService.bookWithCapacityCheck(appointment);
             } catch (DuplicateKeyException e) {

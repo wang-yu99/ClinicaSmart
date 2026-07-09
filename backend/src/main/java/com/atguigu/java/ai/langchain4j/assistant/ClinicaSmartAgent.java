@@ -6,12 +6,12 @@ import reactor.core.publisher.Flux;
 import static dev.langchain4j.service.spring.AiServiceWiringMode.EXPLICIT;
 @AiService(
     wiringMode = EXPLICIT,
-    streamingChatModel = "ollamaStreamingChatModel",
+    streamingChatModel = "openAiStreamingChatModel",
     chatMemoryProvider = "chatMemoryProviderClinicaSmart",
     tools = "appointmentTools",
-    contentRetriever = "contentRetrieverClinicaSmart" //配置向量存储
+    contentRetriever = "contentRetrieverClinicaSmart"
 )
 public interface ClinicaSmartAgent {
     @SystemMessage(fromResource = "xhaozhi-prompt-template.txt")
-    Flux<String> chat(@MemoryId Long memoryId, @UserMessage String userMessage);
+    Flux<String> chat(@MemoryId Long memoryId, @UserMessage String userMessage, @V("current_date") String currentDate);
 }

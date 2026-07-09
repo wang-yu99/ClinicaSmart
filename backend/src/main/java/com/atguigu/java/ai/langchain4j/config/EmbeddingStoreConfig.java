@@ -15,15 +15,14 @@ public class EmbeddingStoreConfig {
 private EmbeddingModel embeddingModel;
 @Bean
 public EmbeddingStore<TextSegment> embeddingStore() {
-//创建向量存储
         EmbeddingStore<TextSegment> embeddingStore = PineconeEmbeddingStore.builder()
         .apiKey(System.getenv("PINECONE_API_KEY"))
-        .index("clinica-smart-index")//如果指定的索引不存在，将创建一个新的索引
-        .nameSpace("clinica-smart-namespace") //如果指定的名称空间不存在，将创建一个新的名称 空间
+        .index("clinica-smart-index")
+        .nameSpace("clinica-smart-namespace")
         .createIndex(PineconeServerlessIndexConfig.builder()
-        .cloud("AWS") //指定索引部署在 AWS 云服务上。
-        .region("us-east-1") //指定索引所在的 AWS 区域为 us-east-1。
-        .dimension(embeddingModel.dimension()) //指定索引的向量维度，该维度与embeddedModel 生成的向量维度相同
+        .cloud("AWS")
+        .region("us-east-1")
+        .dimension(embeddingModel.dimension())
         .build())
         .build();
     return embeddingStore;

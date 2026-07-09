@@ -33,6 +33,20 @@
             <i class="fa-solid fa-calendar-check"></i> Appointments
           </div>
         </nav>
+
+        <div class="history-section" v-if="conversationHistory.length > 0">
+          <p class="history-label">Recent</p>
+          <div
+            v-for="conv in conversationHistory"
+            :key="conv.id"
+            class="history-item"
+            :class="{ active: String(conv.id) === String(uuid) }"
+            @click="switchConversation(conv.id)"
+          >
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span>{{ conv.title }}</span>
+          </div>
+        </div>
       </div>
 
       <div class="sidebar-bottom">
@@ -136,9 +150,9 @@
 
       <div class="side-card help-card">
         <h3 class="card-title"><i class="fa-solid fa-circle-question"></i> FAQ</h3>
-        <div class="q-item" @click="inputMessage = 'How do I change my appointment?'">How do I change my appointment?</div>
-        <div class="q-item" @click="inputMessage = 'Which payment methods are supported?'">Which payment methods are supported?</div>
-        <div class="q-item" @click="inputMessage = 'How do I download the receipt?'">How do I download the receipt?</div>
+        <div class="q-item" @click="askQuestion('How do I change my appointment?')">How do I change my appointment?</div>
+        <div class="q-item" @click="askQuestion('Which payment methods are supported?')">Which payment methods are supported?</div>
+        <div class="q-item" @click="askQuestion('How do I download the receipt?')">How do I download the receipt?</div>
       </div>
       <div class="emergency-contact side-card">
         <h3 class="card-title text-danger"><i class="fa-solid fa-phone-volume"></i> Emergency number</h3>
@@ -158,9 +172,11 @@ const isSending = ref(false)
 const uuid = ref()
 const inputMessage = ref('')
 const messages = ref([])
+const conversationHistory = ref([])
 
 onMounted(() => {
   initUUID()
+  loadHistory()
   watch(messages, () => scrollToBottom(), { deep: true })
   hello()
 })
@@ -176,7 +192,12 @@ const scrollToBottom = async () => {
 }
 
 const hello = () => {
-  sendRequest('Hello')
+  messages.value.push({
+    isUser: false,
+    content: 'Hello! 😊 I\'m Dr. Smart, your virtual medical assistant at Clinica Smart Roma. How can I help you today?',
+    isTyping: false,
+    isThinking: false
+  })
 }
 
 const sendMessage = () => {
@@ -189,7 +210,10 @@ const sendMessage = () => {
 const sendRequest = (message) => {
   isSending.value = true
   const userMsg = { isUser: true, content: message, isTyping: false, isThinking: false }
-  if(messages.value.length > 0) messages.value.push(userMsg)
+  if (messages.value.length > 0) {
+    messages.value.push(userMsg)
+    saveToHistory(message)
+  }
 
   const botMsg = { isUser: false, content: '', isTyping: true, isThinking: false }
   messages.value.push(botMsg)
@@ -235,6 +259,34 @@ const convertStreamOutput = (output) => {
 const newChat = () => {
   localStorage.removeItem('user_uuid')
   window.location.reload()
+}
+
+const loadHistory = () => {
+  const stored = localStorage.getItem('conversation_history')
+  conversationHistory.value = stored ? JSON.parse(stored) : []
+}
+
+const saveToHistory = (message) => {
+  const history = [...conversationHistory.value]
+  if (history.find(h => String(h.id) === String(uuid.value))) return
+  history.unshift({
+    id: uuid.value,
+    title: message.length > 28 ? message.substring(0, 28) + '…' : message,
+    timestamp: Date.now()
+  })
+  if (history.length > 8) history.splice(8)
+  localStorage.setItem('conversation_history', JSON.stringify(history))
+  conversationHistory.value = history
+}
+
+const switchConversation = (id) => {
+  localStorage.setItem('user_uuid', String(id))
+  window.location.reload()
+}
+
+const askQuestion = (question) => {
+  inputMessage.value = question
+  sendMessage()
 }
 </script>
 
@@ -437,6 +489,51 @@ const newChat = () => {
   font-weight: 600;
 }
 
+.history-section {
+  margin-top: 20px;
+  border-top: 1px solid #edf2f7;
+  padding-top: 15px;
+}
+
+.history-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0 0 8px 15px;
+  letter-spacing: 0.5px;
+}
+
+.history-item {
+  padding: 9px 15px;
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 3px;
+  overflow: hidden;
+}
+
+.history-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-item:hover {
+  background-color: #f7fafc;
+  color: var(--primary);
+}
+
+.history-item.active {
+  background-color: var(--primary-light);
+  color: var(--primary);
+  font-weight: 600;
+}
+
 .ai-status-card {
   background: #f8fafc;
   padding: 15px;
@@ -574,7 +671,7 @@ const newChat = () => {
   line-height: 1.6;
   position: relative;
   box-shadow: 0 2px 10px rgba(0,0,0,0.03);
-  word-break: break-all; /* 防止长字符撑破布局 */
+  overflow-wrap: break-word;
 }
 
 /* 顺便优化：机器人气泡保持浅色，文字为深色 */
@@ -659,6 +756,7 @@ const newChat = () => {
   width: 260px;
   border-left: 1px solid #edf2f7;
   padding: 30px 20px;
+  overflow-y: auto;
 }
 
 /* 通用侧边栏卡片美化 */

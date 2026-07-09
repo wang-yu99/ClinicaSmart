@@ -2,6 +2,7 @@ package com.atguigu.java.ai.langchain4j.controller;
 
 import com.atguigu.java.ai.langchain4j.assistant.ClinicaSmartAgent;
 import com.atguigu.java.ai.langchain4j.bean.ChatForm;
+import java.time.LocalDate;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,6 @@ public class ClinicaSmartController {
     @Operation(summary = "Chat")
     @PostMapping(value = "/chat", produces = "text/stream;charset=utf-8")
     public Flux<String> chat(@RequestBody ChatForm chatForm) {
-        return clinicaSmartAgent.chat(chatForm.getMemoryId(), chatForm.getMessage());
+        return clinicaSmartAgent.chat(chatForm.getMemoryId(), chatForm.getMessage(), LocalDate.now().toString());
     }
 }
